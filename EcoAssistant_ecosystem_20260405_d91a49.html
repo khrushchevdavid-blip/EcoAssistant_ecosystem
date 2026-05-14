@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>EcoAssistant • энциклопедический поиск</title>
+    <style>
+        :root {
+            --bg-gradient-start: #eef2ec;
+            --bg-gradient-end: #e2e8de;
+            --card-bg: rgba(255, 255, 255, 0.96);
+            --bubble-user: #e4ecd9;
+            --bubble-assistant: #f4f9ef;
+            --text-primary: #2c3a2a;
+            --text-secondary: #8ba37e;
+            --accent: #7cae6a;
+            --accent-hover: #8fc07a;
+            --border-light: #eef0ea;
+            --shadow: rgba(0, 0, 0, 0.05);
+            --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            --font-size-base: 15px;
+            --transition: all 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        /* Предустановленные темы (фон) */
+        body.theme-dark {
+            --bg-gradient-start: #1a2a2a;
+            --bg-gradient-end: #0f1f1f;
+            --card-bg: rgba(30, 40, 35, 0.96);
+            --bubble-user: #3a5a4a;
+            --bubble-assistant: #2a4a3a;
+            --text-primary: #d0e0d0;
+            --text-secondary: #9abf9a;
+            --accent: #6a9a6a;
+            --accent-hover: #7aaa7a;
+            --border-light: #2a4a3a;
+            --shadow: rgba(0, 0, 0, 0.2);
+        }
+
+        body.theme-pink {
+            --bg-gradient-start: #fef0f5;
+            --bg-gradient-end: #fce4ec;
+            --card-bg: rgba(255, 255, 255, 0.96);
+            --bubble-user: #fce4ec;
+            --bubble-assistant: #fff0f5;
+            --text-primary: #8a4a6a;
+            --text-secondary: #c08aaa;
+            --accent: #d96c9e;
+            --accent-hover: #e87cae;
+            --border-light: #fce4ec;
+            --shadow: rgba(0, 0, 0, 0.05);
+        }
+
+        /* Паттерны фона */
+        body.pattern-dots { background-image: radial-gradient(circle at 20px 20px, rgba(100,120,80,0.15) 2px, transparent 2px); background-size: 40px 40px; }
+        body.pattern-grid { background-image: linear-gradient(to right, rgba(100,120,80,0.1) 1px, transparent 1px), linear-gradient(to bottom, rgba(100,120,80,0.1) 1px, transparent 1px); background-size: 30px 30px; }
+        body.pattern-stripes { background-image: repeating-linear-gradient(45deg, rgba(100,120,80,0.1) 0px, rgba(100,120,80,0.1) 2px, transparent 2px, transparent 12px); }
+        body.pattern-zigzag { background-image: repeating-linear-gradient(135deg, rgba(100,120,80,0.12) 0px, rgba(100,120,80,0.12) 4px, transparent 4px, transparent 16px); }
+        body.pattern-waves { background-image: repeating-radial-gradient(circle at 20% 30%, rgba(100,120,80,0.1) 0px, rgba(100,120,80,0.1) 5px, transparent 5px, transparent 25px); }
+        body.pattern-circles { background-image: repeating-radial-gradient(circle at 40px 40px, rgba(100,120,80,0.12) 0px, rgba(100,120,80,0.12) 4px, transparent 4px, transparent 40px); }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: linear-gradient(145deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            font-family: var(--font-family);
+            font-size: var(--font-size-base);
+            padding: 20px;
+            min-height: 100vh;
+            transition: background 0.3s, background-image 0.3s;
+        }
+
+        .app-container { max-width: 900px; margin: 0 auto; }
+
+        .header { text-align: center; margin-bottom: 32px; position: relative; }
+        .logo { font-size: 48px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; justify-content: center; gap: 12px; }
+        .logo-icon { font-size: 56px; animation: gentleWave 2s ease-in-out infinite; }
+        @keyframes gentleWave { 0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);} }
+        
+        .fact-line {
+            font-size: 13px;
+            color: var(--text-secondary);
+            background: var(--bubble-assistant);
+            padding: 6px 14px;
+            border-radius: 40px;
+            display: inline-block;
+            margin-top: 8px;
+            max-width: 90%;
+            white-space: nowrap;
+            overflow-x: auto;
+            text-overflow: ellipsis;
+        }
+
+        .header-buttons { position: absolute; top: 0; right: 0; display: flex; gap: 8px; }
+        .icon-btn {
+            background: var(--bubble-assistant); border: none; width: 36px; height: 36px; border-radius: 50%;
+            font-size: 20px; cursor: pointer; transition: var(--transition); color: var(--text-primary);
+            display: flex; align-items: center; justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .icon-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255,255,255,0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+        .icon-btn:active::after { width: 100%; height: 100%; }
+        .icon-btn:hover { background: var(--accent); color: white; transform: scale(1.05); }
+
+        .mode-switch {
+            display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 20px;
+            background: var(--bubble-assistant); border-radius: 60px; padding: 6px 20px; width: fit-content;
+            margin-left: auto; margin-right: auto; box-shadow: 0 2px 8px var(--shadow);
+        }
+        .mode-label { font-size: 13px; color: var(--text-secondary); }
+        .mode-slider {
+            position: relative; width: 60px; height: 30px; background: var(--border-light); border-radius: 30px;
+            cursor: pointer; transition: var(--transition);
+        }
+        .mode-slider.active-fast { background: var(--accent); }
+        .mode-slider.active-detailed { background: var(--accent); }
+        .mode-slider-knob {
+            position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; background: white;
+            border-radius: 50%; transition: transform 0.3s cubic-bezier(0.2,0.9,0.4,1.1);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .mode-slider.active-fast .mode-slider-knob { transform: translateX(0); }
+        .mode-slider.active-detailed .mode-slider-knob { transform: translateX(30px); }
+        .mode-status { font-size: 13px; font-weight: 500; color: var(--text-primary); min-width: 70px; text-align: center; }
+
+        .chat-container {
+            background: var(--card-bg); backdrop-filter: blur(2px); border-radius: 32px;
+            box-shadow: 0 8px 24px var(--shadow); overflow: hidden; display: flex; flex-direction: column;
+            height: 65vh; min-height: 500px;
+        }
+        .messages-area { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+        .message { display: flex; gap: 12px; max-width: 85%; animation: fadeIn 0.3s ease; }
+        .message.user { align-self: flex-end; flex-direction: row-reverse; }
+        .message-avatar {
+            width: 36px; height: 36px; background: var(--bubble-user); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--text-primary);
+            transition: transform 0.2s;
+        }
+        .message:hover .message-avatar { transform: scale(1.05); }
+        .message.user .message-avatar { background: var(--accent); color: white; }
+        .message-bubble {
+            background: var(--bubble-assistant); padding: 12px 18px; border-radius: 20px;
+            font-size: var(--font-size-base); line-height: 1.5; color: var(--text-primary);
+            white-space: pre-wrap;
+            transition: transform 0.1s;
+        }
+        .message-bubble:hover { transform: translateX(2px); }
+        .message.user .message-bubble { background: var(--bubble-user); }
+
+        .typing { display: flex; gap: 4px; padding: 12px 18px; }
+        .typing span { width: 8px; height: 8px; background: var(--text-secondary); border-radius: 50%; animation: typing 1.4s infinite; }
+        .typing span:nth-child(2) { animation-delay: 0.2s; }
+        .typing span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing { 0%,60%,100%{transform:translateY(0);opacity:0.4;} 30%{transform:translateY(-6px);opacity:1;} }
+
+        .input-area {
+            padding: 16px 20px; border-top: 1px solid var(--border-light); display: flex; gap: 12px;
+            background: var(--card-bg);
+        }
+        .input-field {
+            flex: 1; border: 1px solid var(--border-light); border-radius: 40px; padding: 12px 20px;
+            font-size: var(--font-size-base); outline: none; font-family: inherit;
+            background: var(--bubble-assistant); color: var(--text-primary);
+            transition: 0.2s;
+        }
+        .input-field:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(124,175,106,0.2); transform: scale(1.01); }
+        .send-btn {
+            background: var(--accent); border: none; border-radius: 40px; padding: 0 24px;
+            color: white; font-size: 16px; cursor: pointer; transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        .send-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255,255,255,0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+        .send-btn:active::after { width: 100%; height: 100%; }
+        .send-btn:hover { background: var(--accent-hover); transform: scale(1.02); }
+        .footer { text-align: center; margin-top: 20px; font-size: 12px; color: var(--text-secondary); }
+
+        .choice-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+        .choice-btn {
+            background: var(--accent); border: none; border-radius: 40px; padding: 6px 16px;
+            font-size: 13px; color: white; cursor: pointer; transition: var(--transition);
+        }
+        .choice-btn:hover { background: var(--accent-hover); transform: translateY(-2px); }
+
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 1000;
+            align-items: center; justify-content: center;
+        }
+        .modal.open { display: flex; }
+        .modal-content {
+            background: var(--card-bg); border-radius: 32px; padding: 28px; max-width: 500px; width: 90%;
+            animation: fadeIn 0.2s ease; color: var(--text-primary);
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-content h3 { margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .settings-section { margin-bottom: 24px; }
+        .settings-section label { display: block; margin-bottom: 10px; font-weight: 600; font-size: 14px; }
+        .theme-buttons, .pattern-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+        .theme-btn, .pattern-btn {
+            background: var(--bubble-assistant); border: 1px solid var(--border-light); padding: 8px 16px;
+            border-radius: 40px; cursor: pointer; transition: var(--transition); color: var(--text-primary);
+        }
+        .theme-btn.active, .pattern-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+        .accent-list { display: flex; flex-direction: column; gap: 10px; max-height: 300px; overflow-y: auto; padding-right: 8px; }
+        .accent-item {
+            background: var(--bubble-assistant); border: 1px solid var(--border-light); border-radius: 40px;
+            padding: 10px 16px; cursor: pointer; transition: 0.2s; display: flex; justify-content: space-between;
+            color: var(--text-primary);
+        }
+        .accent-item:hover { background: var(--accent); color: white; transform: translateX(3px); }
+        .accent-item .accent-name { font-weight: 500; }
+        .accent-item .accent-preview { display: flex; gap: 8px; }
+        .accent-preview span { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.1); }
+        .reset-btn { background: #fef2f0; color: #b16e5a; border: none; border-radius: 40px; padding: 8px 16px; cursor: pointer; margin-top: 8px; width: 100%; transition: 0.2s; }
+        .reset-btn:hover { background: #fce8e4; transform: translateY(-2px); }
+        .close-modal { background: var(--accent); color: white; border: none; border-radius: 40px; padding: 10px 20px; cursor: pointer; margin-top: 16px; width: 100%; transition: 0.2s; }
+        .close-modal:hover { background: var(--accent-hover); transform: translateY(-2px); }
+        .loading-spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border-light); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 8px; vertical-align: middle; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 600px) { .message { max-width: 95%; } .logo { font-size: 36px; } .mode-switch { padding: 4px 16px; } .fact-line { font-size: 11px; white-space: normal; } }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <div class="logo"><span class="logo-icon">🌱</span><span>EcoAssistant</span></div>
+        <div class="fact-line" id="randomFact">📜 Загрузка факта...</div>
+        <div class="header-buttons">
+            <button class="icon-btn" id="settingsBtn">⚙️</button>
+            <button class="icon-btn" id="infoBtn">i</button>
+        </div>
+    </div>
+
+    <div class="mode-switch">
+        <span class="mode-label">⚡ Быстро</span>
+        <div class="mode-slider" id="modeSlider"><div class="mode-slider-knob"></div></div>
+        <span class="mode-label">🧠 Детально</span>
+        <span class="mode-status" id="modeStatus">Быстрый</span>
+    </div>
+
+    <div class="chat-container">
+        <div class="messages-area" id="messagesArea">
+            <div class="message assistant">
+                <div class="message-avatar">🌿</div>
+                <div class="message-bubble">Привет! Задай вопрос, я проанализирую все комбинации слов и предложу наиболее подходящие статьи. Ответ появится плавно.</div>
+            </div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="questionInput" class="input-field" placeholder="Например: каштаны дерево">
+            <button id="sendBtn" class="send-btn">➤</button>
+        </div>
+    </div>
+    <div class="footer">🌱 Поиск в Wikipedia · анализ всех слов · плавный вывод</div>
+</div>
+
+<!-- Модалка информации -->
+<div class="modal" id="infoModal"><div class="modal-content"><h3>🌿 Как работает EcoAssistant</h3><p><strong>Анализ запроса:</strong> разбивает на слова, удаляет стоп-слова, генерирует комбинации (от длинных фраз к коротким). Ищет статьи в Wikipedia.<br><strong>Выбор темы:</strong> если найдено несколько — покажет кнопки для выбора.<br><strong>Эффект печати:</strong> ответ появляется постепенно, приятная скорость.<br><strong>Режимы:</strong> быстрый (краткий ответ) / детальный (полная статья с паузой 2 сек).</p><button class="close-modal" id="closeInfoBtn">Понятно</button></div></div>
+
+<!-- Модалка настроек (объединённая) -->
+<div class="modal" id="settingsModal">
+    <div class="modal-content">
+        <h3>⚙️ Настройки внешнего вида</h3>
+        <button id="resetSettingsBtn" class="reset-btn">♻️ Сбросить по умолчанию</button>
+        
+        <div class="settings-section">
+            <label>🎨 Базовая тема</label>
+            <div class="theme-buttons">
+                <button class="theme-btn" data-theme="light">Светлая (зелёная)</button>
+                <button class="theme-btn" data-theme="dark">Тёмная</button>
+                <button class="theme-btn" data-theme="pink">Розовая</button>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <label>🎨 Акцентный цвет (из готовых пар)</label>
+            <div class="accent-list" id="accentList"></div>
+        </div>
+
+        <div class="settings-section">
+            <label>🔲 Фоновый паттерн</label>
+            <div class="pattern-buttons">
+                <button class="pattern-btn" data-pattern="none">Без паттерна</button>
+                <button class="pattern-btn" data-pattern="dots">Точки</button>
+                <button class="pattern-btn" data-pattern="grid">Сетка</button>
+                <button class="pattern-btn" data-pattern="stripes">Полоски</button>
+                <button class="pattern-btn" data-pattern="zigzag">Зигзаг</button>
+                <button class="pattern-btn" data-pattern="waves">Волны</button>
+                <button class="pattern-btn" data-pattern="circles">Круги</button>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <label>🔤 Шрифт и размер</label>
+            <select id="fontSelect" style="width:100%; padding:8px; border-radius:40px; margin-bottom:10px;">
+                <option value="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">Системный</option>
+                <option value="'Georgia', serif">Georgia (серифный)</option>
+                <option value="'Courier New', monospace">Monospace</option>
+                <option value="'Verdana', sans-serif">Verdana</option>
+            </select>
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <span>Размер:</span>
+                <input type="range" id="fontSize" min="12" max="20" step="1" value="15" style="flex:1;">
+                <span id="fontSizeValue">15px</span>
+            </div>
+        </div>
+
+        <button class="close-modal" id="closeSettingsBtn">Сохранить и закрыть</button>
+    </div>
+</div>
+
+<script>
+    // ---------- БАЗА АКЦЕНТНЫХ ПАР (смягчённые оттенки) ----------
+    const accentPairs = [
+        { name: "Бежевый + Шалфейный", accent: "#b5c4a0", bg: "#f5f0e6" },
+        { name: "Серый + Пыльная роза", accent: "#c9a9b0", bg: "#e8e0de" },
+        { name: "Темно-синий + Медь/Золото", accent: "#c87e2e", bg: "#1a2a3a" },
+        { name: "Белый + Оливковый", accent: "#8a9a6a", bg: "#fef8e8" },
+        { name: "Коричневый + Небесно-голубой", accent: "#6ba5c0", bg: "#d4c4a8" },
+        { name: "Графитовый + Лимонный", accent: "#e8e86a", bg: "#2a2a2a" },
+        { name: "Белый + Бирюзовый", accent: "#40e0d0", bg: "#f8fef8" },
+        { name: "Черный + Фуксия", accent: "#ff66cc", bg: "#1a1a1a" },
+        { name: "Темно-зеленый + Горчичный", accent: "#d4a017", bg: "#1a4a2a" },
+        { name: "Синий + Оранжевый", accent: "#ff8c42", bg: "#1e4a76" },
+        { name: "Бордовый + Темно-серый", accent: "#8a2a3a", bg: "#3a3a3a" },
+        { name: "Терракотовый + Лазурный", accent: "#2a6f8f", bg: "#d46a3a" },
+        { name: "Хвойный + Винный", accent: "#8a2a5a", bg: "#2a4a2a" },
+        { name: "Антрацитовый + Охра", accent: "#c08040", bg: "#2e2e2e" },
+        { name: "Фиолетовый + Мятный", accent: "#98fb98", bg: "#6a4a8a" },
+        { name: "Светло-серый + Бирюза", accent: "#40e0d0", bg: "#e0e0e0" },
+        { name: "Песочный + Черный", accent: "#f5deb3", bg: "#1a1a1a" },
+        { name: "Молочный + Коралловый", accent: "#ff7f50", bg: "#fff8f0" },
+        { name: "Темное дерево + Бирюза", accent: "#40e0d0", bg: "#8b5a2b" },
+        { name: "Белый + Электрик", accent: "#0044ff", bg: "#f8faff" }
+    ];
+
+    // ---------- ИСТОРИЧЕСКИЕ ФАКТЫ ----------
+    const facts = ["📜 Первая в мире веб-камера была создана в Кембридже для наблюдения за кофеваркой.","📜 Древние римляне использовали мочу для отбеливания зубов.","📜 Клеопатра жила ближе по времени к изобретению iPhone, чем к строительству пирамид.","📜 За всю историю человечества было около 107 миллиардов людей.","📜 Самый старый действующий ресторан — Sobrino de Botín в Мадриде (открыт в 1725 году).","📜 Библиотека Александрии была одной из крупнейших библиотек древности, содержавшей до 700 000 свитков.","📜 Первый в мире программист — Ада Лавлейс, жившая в XIX веке.","📜 В Древнем Египте врачи лечили болезни с помощью плесневого хлеба.","📜 Первая электронная почта была отправлена Рэем Томлинсоном в 1971 году самому себе.","📜 В XVII веке в Европе носили парики из-за эпидемии вшивости и сифилиса."];
+    let usedFacts = [];
+    function getRandomFact() {
+        if (usedFacts.length === facts.length) usedFacts = [];
+        let available = facts.filter(f => !usedFacts.includes(f));
+        let fact = available[Math.floor(Math.random() * available.length)];
+        usedFacts.push(fact);
+        return fact;
+    }
+    document.getElementById('randomFact').innerText = getRandomFact();
+
+    // ---------- ОСНОВНАЯ ЛОГИКА (улучшенное комбинирование слов) ----------
+    const messagesArea = document.getElementById('messagesArea');
+    const questionInput = document.getElementById('questionInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const modeSlider = document.getElementById('modeSlider');
+    const modeStatus = document.getElementById('modeStatus');
+    let currentMode = 'fast';
+
+    function initModeSwitch() {
+        modeSlider.classList.remove('active-fast', 'active-detailed');
+        if (currentMode === 'fast') { modeSlider.classList.add('active-fast'); modeStatus.textContent = 'Быстрый'; }
+        else { modeSlider.classList.add('active-detailed'); modeStatus.textContent = 'Детальный'; }
+        modeStatus.style.color = 'var(--accent)';
+    }
+    modeSlider.addEventListener('click', () => {
+        currentMode = currentMode === 'fast' ? 'detailed' : 'fast';
+        initModeSwitch();
+        modeStatus.style.transform = 'scale(1.05)';
+        setTimeout(() => modeStatus.style.transform = 'scale(1)', 200);
+    });
+
+    const stopWords = new Set(['привет','здравствуй','расскажи','про','о','об','что','такое','кто','такой','такая','такое','где','когда','почему','зачем','какой','какая','какое','пожалуйста','помоги','спасибо','скажи','объясни','будь добр','хочу знать','интересует','расскажите','как','это','этот','эта','эти','быть','является','называется','может','можно','нужно','следует','и','в','на','с','к','у','за','из','от','до','по','для','без','через']);
+
+    function extractKeywords(question) {
+        let words = question.toLowerCase().split(/\s+/);
+        // оставляем только значимые слова (длина > 2 и не стоп-слова)
+        let filtered = words.filter(w => w.length > 2 && !stopWords.has(w));
+        // удаляем дубликаты
+        return [...new Set(filtered)];
+    }
+
+    function generateCombinations(words) {
+        const combos = [];
+        const n = words.length;
+        // сначала самые длинные фразы
+        for (let len = n; len >= 1; len--) {
+            for (let start = 0; start <= n - len; start++) {
+                const combo = words.slice(start, start + len).join(' ');
+                if (combo.length > 2 && !combos.includes(combo)) {
+                    combos.push(combo);
+                }
+            }
+        }
+        // также добавим исходную фразу целиком (на случай, если стоп-слова не удалились)
+        if (combos.length === 0 && words.length > 0) combos.push(words.join(' '));
+        return combos;
+    }
+
+    async function fetchSummary(title) {
+        try {
+            const url = `https://ru.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
+            const resp = await fetch(url);
+            if (!resp.ok) return null;
+            const data = await resp.json();
+            if (data.extract && !data.extract.includes('может не существовать') && data.title) {
+                return { title: data.title, extract: data.extract };
+            }
+            return null;
+        } catch(e) { return null; }
+    }
+
+    async function fetchFullArticle(title) {
+        try {
+            const url = `https://ru.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=0&explaintext=1&titles=${encodeURIComponent(title)}&format=json&origin=*`;
+            const resp = await fetch(url);
+            if (!resp.ok) return null;
+            const data = await resp.json();
+            const pages = data.query.pages;
+            const pageId = Object.keys(pages)[0];
+            if (pageId === '-1') return null;
+            const extract = pages[pageId].extract;
+            if (extract && extract.length > 0) {
+                const truncated = extract.length > 3000 ? extract.substring(0, 3000) + '…' : extract;
+                return { title: pages[pageId].title, extract: truncated };
+            }
+            return null;
+        } catch(e) { return null; }
+    }
+
+    async function findAllArticles(question) {
+        const keywords = extractKeywords(question);
+        let searchQueries = keywords.length ? generateCombinations(keywords) : [question];
+        // добавляем исходный запрос как есть
+        if (question.trim().length > 0) searchQueries.unshift(question);
+        const found = [];
+        for (const query of searchQueries) {
+            // убираем лишние пробелы и приводим первую букву к заглавной
+            const cleanQuery = query.trim().replace(/\s+/g, ' ');
+            const title = cleanQuery.charAt(0).toUpperCase() + cleanQuery.slice(1);
+            const result = await fetchSummary(title);
+            if (result && !found.some(f => f.title === result.title)) {
+                found.push(result);
+            }
+            await new Promise(r => setTimeout(r, 30));
+            if (found.length >= 5) break;
+        }
+        return found;
+    }
+
+    // Эффект печати
+    async function typeText(element, text, speed = 8) {
+        element.innerHTML = '';
+        for (let i = 0; i < text.length; i++) {
+            element.innerHTML += text[i];
+            await new Promise(r => setTimeout(r, speed));
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+    }
+
+    function addChoiceMessage(question, articles) {
+        const div = document.createElement('div');
+        div.className = 'message assistant';
+        div.innerHTML = `<div class="message-avatar">🌿</div><div class="message-bubble" style="color: var(--text-primary);">Найдено несколько статей. Выберите нужную:</div>`;
+        messagesArea.appendChild(div);
+        const buttonsDiv = document.createElement('div');
+        buttonsDiv.className = 'choice-buttons';
+        articles.forEach(article => {
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.textContent = article.title;
+            btn.onclick = async () => {
+                div.remove(); // убираем сообщение с выбором
+                await showFinalAnswer(article.title, question);
+            };
+            buttonsDiv.appendChild(btn);
+        });
+        div.querySelector('.message-bubble').appendChild(buttonsDiv);
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    async function showFinalAnswer(title, originalQuestion) {
+        addTypingIndicator();
+        try {
+            if (currentMode === 'fast') {
+                const article = await fetchSummary(title);
+                removeTypingIndicator();
+                if (article) {
+                    const shortText = article.extract.length > 500 ? article.extract.substring(0, 500) + '…' : article.extract;
+                    const answerDiv = document.createElement('div');
+                    answerDiv.className = 'message assistant';
+                    answerDiv.innerHTML = `<div class="message-avatar">🌿</div><div class="message-bubble typing-bubble"></div>`;
+                    messagesArea.appendChild(answerDiv);
+                    await typeText(answerDiv.querySelector('.message-bubble'), `📖 **${article.title}** (кратко)\n\n${shortText}\n\n💡 Для полного ответа включите детальный режим.`);
+                } else {
+                    addMessage('assistant', `Не найдено. 🔍 <a href="https://www.google.com/search?q=${encodeURIComponent(originalQuestion)}" target="_blank" style="color:var(--accent);">Поискать в Google →</a>`);
+                }
+            } else {
+                const typingDiv = document.getElementById('typingIndicator');
+                if (typingDiv && typingDiv.querySelector('.message-bubble')) {
+                    typingDiv.querySelector('.message-bubble').innerHTML = '<div class="loading-spinner"></div> 🔍 Загрузка полной статьи... (до 2 сек)';
+                }
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const article = await fetchFullArticle(title);
+                removeTypingIndicator();
+                if (article) {
+                    const answerDiv = document.createElement('div');
+                    answerDiv.className = 'message assistant';
+                    answerDiv.innerHTML = `<div class="message-avatar">🌿</div><div class="message-bubble typing-bubble"></div>`;
+                    messagesArea.appendChild(answerDiv);
+                    await typeText(answerDiv.querySelector('.message-bubble'), `📖 **${article.title}** (полная статья)\n\n${article.extract}`);
+                } else {
+                    addMessage('assistant', `Не найдено. 🔍 <a href="https://www.google.com/search?q=${encodeURIComponent(originalQuestion)}" target="_blank" style="color:var(--accent);">Поискать в Google →</a>`);
+                }
+            }
+        } catch(e) {
+            removeTypingIndicator();
+            addMessage('assistant', '❌ Ошибка загрузки.');
+        }
+    }
+
+    async function askQuestion(question) {
+        addMessage('user', question);
+        questionInput.value = '';
+        addTypingIndicator();
+
+        try {
+            const articles = await findAllArticles(question);
+            removeTypingIndicator();
+            if (articles.length === 0) {
+                addMessage('assistant', `Не найдено. 🔍 <a href="https://www.google.com/search?q=${encodeURIComponent(question)}" target="_blank" style="color:var(--accent);">Поискать в Google →</a>`);
+            } else if (articles.length === 1) {
+                await showFinalAnswer(articles[0].title, question);
+            } else {
+                addChoiceMessage(question, articles);
+            }
+        } catch(e) {
+            removeTypingIndicator();
+            addMessage('assistant', '❌ Ошибка соединения.');
+        }
+    }
+
+    function addMessage(role, text) {
+        const div = document.createElement('div');
+        div.className = `message ${role}`;
+        const avatar = role === 'user' ? '👤' : '🌿';
+        let formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+        div.innerHTML = `<div class="message-avatar">${avatar}</div><div class="message-bubble">${formatted}</div>`;
+        messagesArea.appendChild(div);
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    function addTypingIndicator() {
+        const div = document.createElement('div');
+        div.className = 'message assistant';
+        div.id = 'typingIndicator';
+        div.innerHTML = `<div class="message-avatar">🌿</div><div class="message-bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+        messagesArea.appendChild(div);
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    function removeTypingIndicator() {
+        const indicator = document.getElementById('typingIndicator');
+        if (indicator) indicator.remove();
+    }
+
+    sendBtn.addEventListener('click', () => {
+        const q = questionInput.value.trim();
+        if (q) askQuestion(q);
+    });
+    questionInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const q = questionInput.value.trim();
+            if (q) askQuestion(q);
+        }
+    });
+
+    // ---------- НАСТРОЙКИ ВНЕШНЕГО ВИДА (с автоматическим подбором цвета текста) ----------
+    function applyTheme(theme) {
+        document.body.classList.remove('theme-dark', 'theme-pink');
+        if (theme === 'dark') document.body.classList.add('theme-dark');
+        else if (theme === 'pink') document.body.classList.add('theme-pink');
+        localStorage.setItem('ecotheme', theme);
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.dataset.theme === theme) btn.classList.add('active');
+        });
+    }
+
+    function applyAccent(accentColor, bgColor) {
+        if (accentColor) {
+            document.body.style.setProperty('--accent', accentColor);
+            document.body.style.setProperty('--accent-hover', accentColor);
+            localStorage.setItem('ecoaccent', accentColor);
+        }
+        if (bgColor) {
+            document.body.style.setProperty('--card-bg', bgColor);
+            localStorage.setItem('ecocardbg', bgColor);
+        }
+        // автоматически подбираем цвет текста в зависимости от яркости фона карточки
+        if (bgColor) {
+            const hex = bgColor;
+            const r = parseInt(hex.slice(1,3), 16);
+            const g = parseInt(hex.slice(3,5), 16);
+            const b = parseInt(hex.slice(5,7), 16);
+            const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+            const textColor = brightness > 128 ? '#1a1a1a' : '#f0f0f0';
+            document.body.style.setProperty('--text-primary', textColor);
+        } else {
+            // если фон не задан, сбрасываем на дефолт
+            document.body.style.setProperty('--text-primary', '#2c3a2a');
+        }
+        // подсветка выбранного элемента
+        document.querySelectorAll('.accent-item').forEach(item => {
+            if (item.dataset.accent === accentColor) item.style.background = 'var(--accent)';
+            else item.style.background = '';
+        });
+    }
+
+    function applyPattern(pattern) {
+        const patterns = ['dots', 'grid', 'stripes', 'zigzag', 'waves', 'circles'];
+        patterns.forEach(p => document.body.classList.remove(`pattern-${p}`));
+        if (pattern !== 'none') document.body.classList.add(`pattern-${pattern}`);
+        localStorage.setItem('ecopattern', pattern);
+        document.querySelectorAll('.pattern-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.dataset.pattern === pattern) btn.classList.add('active');
+        });
+    }
+
+    function applyFontFamily(family) {
+        document.body.style.setProperty('--font-family', family);
+        localStorage.setItem('ecofontfamily', family);
+    }
+
+    function applyFontSize(size) {
+        document.body.style.setProperty('--font-size-base', size + 'px');
+        localStorage.setItem('ecofontsize', size);
+        document.getElementById('fontSizeValue').innerText = size + 'px';
+    }
+
+    function resetToDefault() {
+        localStorage.removeItem('ecotheme');
+        localStorage.removeItem('ecofontfamily');
+        localStorage.removeItem('ecofontsize');
+        localStorage.removeItem('ecopattern');
+        localStorage.removeItem('ecoaccent');
+        localStorage.removeItem('ecocardbg');
+        document.body.classList.remove('theme-dark', 'theme-pink');
+        document.body.style.setProperty('--font-family', 'system-ui, -apple-system, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif');
+        document.body.style.setProperty('--font-size-base', '15px');
+        document.body.style.setProperty('--accent', '#7cae6a');
+        document.body.style.setProperty('--accent-hover', '#8fc07a');
+        document.body.style.setProperty('--card-bg', 'rgba(255, 255, 255, 0.96)');
+        document.body.style.setProperty('--text-primary', '#2c3a2a');
+        document.getElementById('fontSelect').value = 'system-ui, -apple-system, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif';
+        document.getElementById('fontSize').value = 15;
+        document.getElementById('fontSizeValue').innerText = '15px';
+        applyPattern('none');
+        applyTheme('light');
+        document.querySelectorAll('.accent-item').forEach(item => item.style.background = '');
+        alert('Настройки сброшены');
+    }
+
+    function loadSettings() {
+        const savedTheme = localStorage.getItem('ecotheme') || 'light';
+        applyTheme(savedTheme);
+        const savedFontFamily = localStorage.getItem('ecofontfamily');
+        if (savedFontFamily) {
+            document.body.style.setProperty('--font-family', savedFontFamily);
+            document.getElementById('fontSelect').value = savedFontFamily;
+        }
+        const savedFontSize = localStorage.getItem('ecofontsize');
+        if (savedFontSize) applyFontSize(parseInt(savedFontSize));
+        else applyFontSize(15);
+        const savedPattern = localStorage.getItem('ecopattern') || 'none';
+        applyPattern(savedPattern);
+        const savedAccent = localStorage.getItem('ecoaccent');
+        const savedCardBg = localStorage.getItem('ecocardbg');
+        if (savedAccent) {
+            document.body.style.setProperty('--accent', savedAccent);
+            document.body.style.setProperty('--accent-hover', savedAccent);
+        }
+        if (savedCardBg) {
+            document.body.style.setProperty('--card-bg', savedCardBg);
+            const hex = savedCardBg;
+            const r = parseInt(hex.slice(1,3), 16);
+            const g = parseInt(hex.slice(3,5), 16);
+            const b = parseInt(hex.slice(5,7), 16);
+            const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+            const textColor = brightness > 128 ? '#1a1a1a' : '#f0f0f0';
+            document.body.style.setProperty('--text-primary', textColor);
+        }
+        if (savedAccent) {
+            document.querySelectorAll('.accent-item').forEach(item => {
+                if (item.dataset.accent === savedAccent) item.style.background = 'var(--accent)';
+            });
+        }
+    }
+
+    function buildAccentList() {
+        const container = document.getElementById('accentList');
+        container.innerHTML = '';
+        accentPairs.forEach(pair => {
+            const div = document.createElement('div');
+            div.className = 'accent-item';
+            div.dataset.accent = pair.accent;
+            div.dataset.bg = pair.bg;
+            div.innerHTML = `
+                <span class="accent-name">${pair.name}</span>
+                <div class="accent-preview">
+                    <span style="background: ${pair.accent};"></span>
+                    <span style="background: ${pair.bg};"></span>
+                </div>
+            `;
+            div.addEventListener('click', () => {
+                applyAccent(pair.accent, pair.bg);
+                document.querySelectorAll('.accent-item').forEach(item => item.style.background = '');
+                div.style.background = 'var(--accent)';
+            });
+            container.appendChild(div);
+        });
+    }
+
+    // Инициализация модалок
+    const infoModal = document.getElementById('infoModal');
+    const settingsModal = document.getElementById('settingsModal');
+    const infoBtn = document.getElementById('infoBtn');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const closeInfoBtn = document.getElementById('closeInfoBtn');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const resetSettingsBtn = document.getElementById('resetSettingsBtn');
+
+    infoBtn.addEventListener('click', () => infoModal.classList.add('open'));
+    closeInfoBtn.addEventListener('click', () => infoModal.classList.remove('open'));
+    infoModal.addEventListener('click', (e) => {
+        if (e.target === infoModal) infoModal.classList.remove('open');
+    });
+    settingsBtn.addEventListener('click', () => settingsModal.classList.add('open'));
+    closeSettingsBtn.addEventListener('click', () => {
+        const theme = document.querySelector('.theme-btn.active')?.dataset.theme || 'light';
+        applyTheme(theme);
+        applyFontFamily(document.getElementById('fontSelect').value);
+        applyFontSize(parseInt(document.getElementById('fontSize').value));
+        settingsModal.classList.remove('open');
+    });
+    settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) settingsModal.classList.remove('open');
+    });
+    resetSettingsBtn.addEventListener('click', resetToDefault);
+
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+    document.querySelectorAll('.pattern-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            applyPattern(btn.dataset.pattern);
+        });
+    });
+    const fontSizeSlider = document.getElementById('fontSize');
+    const fontSizeValue = document.getElementById('fontSizeValue');
+    fontSizeSlider.addEventListener('input', () => {
+        fontSizeValue.innerText = fontSizeSlider.value + 'px';
+    });
+
+    buildAccentList();
+    loadSettings();
+    initModeSwitch();
+</script>
+</body>
+</html>
